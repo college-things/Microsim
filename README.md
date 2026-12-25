@@ -1,6 +1,6 @@
 # Microsim
 
-A lightweight circuit simulator with an AI assistant, for the browser and the Mac desktop. It can open `.ms14` circuit files.
+A lightweight circuit simulator with an AI assistant, for the browser and for Windows, macOS and Linux. It can open `.ms14` circuit files.
 
 Microsim is an independent project. It is not affiliated with or endorsed by National Instruments or Emerson. Multisim is a trademark of its owner, and is named here only to describe file compatibility.
 
@@ -40,9 +40,22 @@ npm run preview
 
 The site is static files in `dist`, and circuits are simulated and stay in the browser. The `Deploy website` workflow in GitHub Actions publishes it to GitHub Pages when run by hand.
 
-## Build the Mac app
+## Build the desktop app
 
-macOS builds must run on macOS. Install Rust and the Xcode command line tools, then run:
+On Windows or Linux, install Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/), then run:
+
+```bash
+npm install
+```
+
+```bash
+npx tauri build
+```
+
+### macOS
+
+
+macOS builds must run on a Mac. Install Rust and the Xcode command line tools, then run:
 
 ```bash
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -57,6 +70,14 @@ npx tauri build --target universal-apple-darwin
 ```
 
 Or run the `Build macOS app` workflow in GitHub Actions, which uploads a `.dmg`. Public distribution also needs an Apple Developer ID for signing and notarization.
+
+## Release
+
+1. Set the version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`, and write `docs/releases/<version>.md`.
+2. Push a tag such as `v0.9.3`. The `Release` workflow puts the Windows and Linux installers on a draft GitHub release and uploads the unsigned Mac app as the `Microsim-macOS-unsigned` artifact.
+3. On the Mac, sign and notarize that app with `scripts/sign-macos-xcode.sh`, or with `scripts/sign-macos.sh` if the team's Developer ID certificate is in the keychain. Both refuse to sign for any team but the project's (`TEAM_ID`).
+4. Add the Mac `.dmg` and `.zip` and a `SHA256SUMS` file to the draft, paste the notes and publish it.
+5. Run the `Deploy website` workflow by hand on `main`. The run a release starts is refused, because the `github-pages` environment accepts only the `main` branch.
 
 ## Layout
 
@@ -87,7 +108,8 @@ See [docs/limits.md](docs/limits.md) for the full list of what can't be done, wh
 ## Before a public release
 
 - Test by hand on a real Mac. The app builds and launches on GitHub's macOS runner, but that's no substitute for someone using it.
-- Add an Apple Developer ID. The workflow reads the `APPLE_*` secrets it needs for signing and notarization. Until then builds are only ad-hoc signed, so macOS warns people who download them. To open one anyway, right-click the app and choose Open, or if macOS says it's damaged, run `xattr -cr /Applications/Microsim.app`.
+- Sign and notarize the Mac app (see Release). A build straight from GitHub Actions is only ad-hoc signed, so macOS warns people who download it.
+- Windows installers aren't code-signed, so Windows SmartScreen warns about them.
 - Clear the name. `Microsim` is close to Multisim, and MicroSim was the name of the company behind PSpice, with a past trademark for circuit design software. Check its current status before release.
 - Have counsel review `.ms14` support and `docs/ms14-format.md` against the vendor's license terms, how close the interface is to Multisim's, and vendor model text being stored in saved files and sent to the assistant.
-- Choose a license for this project, and add third-party notices for its dependencies.
+- Add third-party notices for the dependencies. Microsim itself is under the MIT license.
