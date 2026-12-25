@@ -241,6 +241,29 @@ function registerModels(ctx: Context, sheet: Sheet): void {
 }
 
 /** Marks a model used, along with every model its text names, without rescanning any text. */
+/** A current probe's stored model: pins 1 and 2 sense the current, pin 3 gives it as a voltage. */
+const PROBE_MODEL = /^(\s*\.subckt\s+)(\S+)(\s+1\s+2\s+3\s*\n\s*v1\s+2\s+1\s+dc\s+0\s*\n\s*h1\s+0\s+3\s+v1\s+)(\S+)(\s*\n\s*\.ends[\s\S]*)$/i;
+
+/**
+ * A current probe's stored model can hold another gain than the probe is set to, usually 1000 V/A.
+ * Multisim writes the probe's own ratio, in V/mA, into the model when it runs, so this does too.
+ */
+function scaleProbe(ctx: Context, refDes: string, spice: string, model: ModelEntry, ratio: string | undefined): string {
+  const stored = PROBE_MODEL.exec(model.text);
+  if (!stored) return spice;
+  const gain = Number((ratio ?? "").trim().replace(",", ".") || NaN) * 1000;
+  if (!Number.isFinite(gain) || gain <= 0) {
+    ctx.issues.push({ severity: "warning", refDes, message: `Instrument: this current probe's ratio could not be read, so it keeps the ${parseFloat(stored[4])} V/A of its stored model.` });
+    return spice;
+  }
+  if (Math.abs(gain - parseFloat(stored[4])) <= 1e-9 * gain) return spice;
+  const scale = Number(gain.toPrecision(12));
+  // Multisim itself adds plain numbers to model names, so the word keeps these apart from stored ones.
+  const name = `${model.name}_ratio_${sanitize(String(scale))}`;
+  ctx.models.set(name.toLowerCase(), { name, text: `${stored[1]}${name}${stored[3]}${scale}${stored[5]}` });
+  return spice.split(/(\s+)/).map((word) => (word.toLowerCase() === model.name.toLowerCase() ? name : word)).join("");
+}
+
 function useModels(ctx: Context, text: string): void {
   const pending = [text];
   while (pending.length) {
@@ -892,6 +915,7 @@ function flattenSheet(ctx: Context, sheet: Sheet, suffix: string, parentNets: Ma
       // This part only ties its pin to ground, which the net name already does.
       spice = "";
     } else if (spice) {
+      if (model && classOf(symbol ?? item) === "CIITIMeterSymbolComp") spice = scaleProbe(ctx, refDes, spice, model, sheet.instruments.get(localName)?.RATIOVALUE);
       useModels(ctx, spice);
     } else if (template.trim() && !plan && !isInstance) {
       count(ctx, "script-only part");
@@ -1481,7 +1505,10 @@ function importUnchecked(bytes: Uint8Array, retainSource: boolean): { result: Im
   }
 
   const components = buckets.flatMap((b) => b.components);
-  const wires = buckets.flatMap((b) => b.wires);
+  // Opening a saved circuit drops a wire with no length, so one left in would look like an edit and
+  // stop the original file from being saved. It goes before the nets are bound: one lying where two
+  // wires cross joins them, and without it each needs a label of its own.
+  const wires = buckets.flatMap((b) => b.wires).filter((w) => w.points.some((p) => p.x !== w.points[0].x || p.y !== w.points[0].y));
   const labels = buckets.flatMap((b) => b.labels);
   const texts = buckets.flatMap((b) => b.texts);
 

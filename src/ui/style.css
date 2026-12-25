@@ -209,7 +209,7 @@ pre { margin: 0; padding: 8px 10px; font: 12px/1.45 ui-monospace, Menlo, Consola
 }
 .design-dialog { width: min(1050px, 95vw); max-width: 95vw; }
 .design-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
-.design-controls .field { min-width: 100px; flex: 1; }
+.design-controls .field { min-width: min-content; flex: 1 1 100px; grid-template-columns: minmax(min-content, 1fr) minmax(65px, 1.1fr); }
 .design-controls input { width: 100%; min-width: 65px; }
 .design-source { display: block; box-sizing: border-box; width: 100%; min-height: 260px; resize: vertical; font: 13px/1.5 ui-monospace, monospace; margin: 10px 0; white-space: pre; }
 .design-source.compact { min-height: 100px; }

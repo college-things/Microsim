@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'self'; form-action 'none'">
   <title>Microsim: a lightweight circuit simulator</title>
-  <meta name="description" content="Draw a circuit, run it, and read it on virtual instruments. Analog, digital and 8051 microcontroller simulation for Windows, macOS, Linux and the browser. Opens Multisim .ms14 files.">
+  <meta name="description" content="Draw a circuit, run it, and read it on virtual instruments. Analog, digital, 8051 and PIC16 microcontroller simulation for Windows, macOS, Linux and the browser. Opens Multisim .ms14 files.">
   <meta property="og:title" content="Microsim">
   <meta property="og:description" content="A lightweight circuit simulator for Windows, macOS, Linux and the browser.">
   <meta property="og:image" content="img/rc-filter.png">
@@ -27,7 +27,7 @@
     <section class="hero">
       <div class="hero-text">
         <h1>Draw a circuit. Run it. Watch it work.</h1>
-        <p class="lead">Microsim is a lightweight circuit simulator. Place parts, wire them, and read the result on oscilloscopes, meters and plotters while the circuit runs. It simulates analog and digital parts and 8051 microcontrollers, and it opens Multisim <code>.ms14</code> circuits.</p>
+        <p class="lead">Microsim is a lightweight circuit simulator. Place parts, wire them, and read the result on oscilloscopes, meters and plotters while the circuit runs. It simulates analog and digital parts and 8051 and PIC16 microcontrollers, and it opens Multisim <code>.ms14</code> circuits.</p>
         <div class="actions">
           <a class="button primary" id="primary-download" href="#download">Download</a>
           <a class="button" href="app/">Open in your browser</a>
@@ -56,7 +56,7 @@
         </article>
         <article>
           <h3>Microcontrollers</h3>
-          <p>An 8051 runs your program in the circuit, with its timers, interrupts and serial port, a 16x2 LCD and a keypad. Assemble your source in the app or load Intel HEX, then set breakpoints and step through it in the debugger.</p>
+          <p>An 8051 runs your program in the circuit, with its timers, interrupts and serial port, a 16x2 LCD and a keypad. A PIC16F84A or PIC16F877A runs with its GPIO, timer 0 and interrupts. Assemble your source in the app or load Intel HEX, then set breakpoints and step through it in the debugger.</p>
         </article>
         <article>
           <h3>Parts, reports and boards</h3>
@@ -127,7 +127,7 @@
       <p>Microsim is an independent program, not a copy of Multisim. It covers what most students and hobbyists use day to day, but not everything:</p>
       <ul>
         <li>Its own part library is small. Parts from an installed NI database can be imported, but NI's collection is not included.</li>
-        <li>PIC microcontrollers don't run yet, and LCD and keypad parts in Multisim circuits aren't converted (Microsim's own LCD and keypad work).</li>
+        <li>Of the microcontrollers, only the 8051/8052, PIC16F84A and PIC16F877A run. PIC EEPROM, watchdog and advanced peripherals aren't simulated, and LCD and keypad parts in Multisim circuits aren't converted (Microsim's own LCD and keypad work).</li>
         <li>There is no Ultiboard compatibility, and LabVIEW <code>.vi</code> files only run through an installed LabVIEW.</li>
         <li>Its results have not been systematically compared with Multisim's.</li>
       </ul>

@@ -3,6 +3,19 @@ import { t, getLocale } from './i18n';
 export const isTauri = () => "__TAURI_INTERNALS__" in window;
 export const isMac = () => navigator.platform.toLowerCase().includes("mac");
 
+/**
+ * The key pressed as a Latin keyboard names it. Shortcuts go by the key's place when the layout
+ * types another alphabet, so Ctrl+S works while the keyboard is set to Ukrainian or Russian. Alt
+ * and Option type symbols, some of them Greek letters, so those are never taken for a shortcut.
+ */
+export function shortcutKey(e: Pick<KeyboardEvent, "key" | "code" | "altKey">): string {
+  const key = e.key.toLowerCase();
+  if (e.altKey || key.length !== 1 || !/\p{L}/u.test(key) || /\p{Script=Latin}/u.test(key)) return key;
+  const letter = /^Key([A-Z])$/.exec(e.code ?? "");
+  if (letter) return letter[1].toLowerCase();
+  return { Comma: ",", Period: ".", Slash: "/", Semicolon: ";" }[e.code ?? ""] ?? key;
+}
+
 export interface OpenedFile {
   name: string;
   path?: string;
@@ -77,6 +90,12 @@ export interface NativeMenuItem {
   accelerator?: string;
 }
 
+/** Closes the window through its close handling, so unsaved work is asked about. */
+export async function closeWindow(): Promise<void> {
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().close();
+}
+
 /**
  * Puts menus in the window's native menu bar: the Mac menu bar, or the window's own on Windows and Linux.
  * Returns false when not running in the desktop shell.
@@ -87,11 +106,6 @@ export async function installNativeMenu(appName: string, menus: Record<string, N
   const localize=(source:string)=>t(source,language);
   const { Menu, MenuItem, PredefinedMenuItem, Submenu } = await import("@tauri-apps/api/menu");
   const mac = isMac();
-  // The standard Quit item is reported to skip close handling, which would lose unsaved work.
-  const close = async () => {
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    await getCurrentWindow().close();
-  };
   const submenus = [];
   if (mac) submenus.push(await Submenu.new({
     text: appName,
@@ -99,7 +113,8 @@ export async function installNativeMenu(appName: string, menus: Record<string, N
       await PredefinedMenuItem.new({ item: { About: null } }),
       await PredefinedMenuItem.new({ item: "Separator" }),
       await PredefinedMenuItem.new({ item: "Hide" }),
-      await MenuItem.new({ text: localize(`Quit ${appName}`), accelerator: "CmdOrCtrl+Q", action: () => void close() }),
+      // The standard Quit item is reported to skip close handling, which would lose unsaved work.
+      await MenuItem.new({ text: localize(`Quit ${appName}`), accelerator: "CmdOrCtrl+Q", action: () => void closeWindow() }),
     ],
   }));
   for (const [text, entries] of Object.entries(menus)) {
@@ -117,7 +132,7 @@ export async function installNativeMenu(appName: string, menus: Record<string, N
     // Windows and Linux end the File menu with Exit instead of a Mac app menu's Quit.
     if (text === "File" && !mac) {
       items.push(await PredefinedMenuItem.new({ item: "Separator" }));
-      items.push(await MenuItem.new({ text: localize('Exit'), accelerator: "Ctrl+Q", action: () => void close() }));
+      items.push(await MenuItem.new({ text: localize('Exit'), accelerator: "Ctrl+Q", action: () => void closeWindow() }));
     }
     submenus.push(await Submenu.new({ text:localize(text), items }));
   }

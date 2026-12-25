@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Doc } from "../../src/core/doc";
 import { SchematicCanvas } from "../../src/ui/canvas";
 import { clampWindow } from "../../src/ui/instruments";
-import { nativeAccelerator } from "../../src/ui/platform";
+import { nativeAccelerator, shortcutKey } from "../../src/ui/platform";
 
 describe("where a floating window may sit", () => {
   it("leaves one that is already on the sheet alone", () => {
@@ -20,6 +20,27 @@ describe("where a floating window may sit", () => {
 
   it("stays at the corner of a sheet too small to hold the rule", () => {
     expect(clampWindow(300, 300, 80, 20, 28)).toEqual({ left: 0, top: 0 });
+  });
+});
+
+describe("shortcuts on other keyboard layouts", () => {
+  it("goes by the key's place when the layout types Cyrillic", () => {
+    expect(shortcutKey({ key: "і", code: "KeyS", altKey: false })).toBe("s");
+    expect(shortcutKey({ key: "Я", code: "KeyZ", altKey: false })).toBe("z");
+    expect(shortcutKey({ key: "б", code: "Comma", altKey: false })).toBe(",");
+  });
+
+  it("goes by the letter on every Latin layout", () => {
+    // A French keyboard has A where an American one has Q.
+    expect(shortcutKey({ key: "A", code: "KeyQ", altKey: false })).toBe("a");
+    expect(shortcutKey({ key: "é", code: "Digit2", altKey: false })).toBe("é");
+    expect(shortcutKey({ key: "Enter", code: "Enter", altKey: false })).toBe("enter");
+  });
+
+  it("leaves the symbols that Option types on a Mac alone", () => {
+    expect(shortcutKey({ key: "†", code: "KeyT", altKey: true })).toBe("†");
+    expect(shortcutKey({ key: "π", code: "KeyP", altKey: true })).toBe("π");
+    expect(shortcutKey({ key: "“", code: "KeyV", altKey: false })).toBe("“");
   });
 });
 

@@ -2,7 +2,9 @@
 // plus a hierarchical block. All names and values here are invented for the test.
 import { describe, expect, it } from "vitest";
 import { buildNetlist } from "../../src/core/netlist";
+import { simulate } from "../../src/engine";
 import { importMs14 } from "../../src/importer";
+import { serializeNativeMs14 } from "../../src/importer/writer";
 import { ascii, buildContainer, buildImplode, importBoth, netlistOf } from "./helpers";
 
 function component(id: string, name: string, sym: string, template: string, params: string[], ports: string[], model?: string): string {
@@ -67,6 +69,76 @@ const flat = () =>
       port("13", "1", "2", "21") + port("14", "2", "2", "20"),
     "SIMULATION_INFO:list{ANALYSES:list{OP:list{}\n}\n}",
   );
+
+/** The flat circuit with its top wire split at a clamped probe set to `ratio`, and a wire of no length. */
+const probed = (ratio?: string) => {
+  const clamp = `<Item ID="702" Class="CODEllipseComp"><CODEllipseComp Class="CODEllipseComp" CenterX="0" CenterY="0" Radius1="4" Radius2="4" Brush-Style="1"/></Item>`;
+  const model = `<Item CiID="70" Class="CiModel"><CiModel Class="CiModel" LocalName="&amp;ASCXXCP1"><Attributes><Item/><Item><CiaCString Class="CiaCString" String="&amp;ASC.subckt XXCP1 1 2 3\nv1 2 1 dc 0 \nh1 0 3 v1 1.000e+003 \n.ends"/></Item></Attributes></CiModel></Item>`;
+  const settings = ratio === undefined ? "" : `<Element Key="&amp;ASCNI_EWB_RATIOVALUE"><CDataElement Class="CDataElement" Type="3" Data="${ratio}"/></Element>`;
+  return sheet(
+    "Main",
+    symbol("100", "1", 90, 90, 0, pinSymbol("101", "1", 0, 0) + pinSymbol("102", "2", 0, 18)) +
+      symbol("200", "2", 180, 90, 1, pinSymbol("201", "1", 0, 0) + pinSymbol("202", "2", 0, 18)) +
+      symbol("700", "8", 140, 90, 0, pinSymbol("701", "3", 0, 18) + clamp, "CIITIMeterSymbolComp", "", "XCP1").replace('CiComponent="8"', 'CiComponent="8" Direction="3"') +
+      wire("300", "21", [[90, 90], [140, 90]]) + wire("302", "21", [[140, 90], [180, 90]]) +
+      wire("303", "21", [[120, 90], [120, 90]]) +
+      wire("301", "20", [[90, 108], [180, 108]]),
+    node("20", "0") + node("21", "out") + node("22", "reading") + model +
+      component("1", "V1", "100", V_TEMPLATE, ["0", "5"], ["11", "12"]) +
+      component("2", "R1", "200", R_TEMPLATE, ["0", "1k"], ["13", "14"]) +
+      component("8", "XCP1", "700", "x%p %t1 %t2 %t3 %m", [], ["15", "16", "17"], "70") +
+      port("11", "1", "1", "21") + port("12", "2", "1", "20") +
+      port("13", "1", "2", "21") + port("14", "2", "2", "20") +
+      port("15", "1", "8") + port("16", "2", "8") + port("17", "3", "8", "22"),
+  ).replace("</CIITHierDoc>", `<InstrumentsData><Item CompLongName="&amp;ASCXCP1#1"><InstrumentProperties><CDataElementMap Class="CDataElementMap"><MapData>${settings}</MapData></CDataElementMap></InstrumentProperties></Item></InstrumentsData></CIITHierDoc>`);
+};
+
+describe("current probe", () => {
+  const reading = (ratio?: string) => {
+    const { schematic, issues } = importMs14(file(probed(ratio)));
+    const r = simulate(buildNetlist(schematic).text, { type: "op" });
+    const probe = schematic.components.find((c) => c.refDes === "XCP1")!;
+    const net = buildNetlist(schematic).pinNets.get(probe.id)!.get("3")!;
+    return { volts: r.vectors.find((v) => v.name === `v(${net.toLowerCase()})`)!.re[0], warned: issues.some((i) => /ratio could not be read/.test(i.message)) };
+  };
+
+  it("reads 5 mA at the ratio it is set to, not at the stored model's 1000 V/A", () => {
+    expect(reading("1.e-003").volts).toBeCloseTo(5e-3, 9);
+    expect(reading("0,001").volts).toBeCloseTo(5e-3, 9);
+    expect(reading("1.").volts).toBeCloseTo(5, 6);
+    expect(reading("1.e-003").warned).toBe(false);
+  });
+
+  it("keeps the stored gain and says so when the ratio is missing or useless", () => {
+    for (const ratio of [undefined, "0", "x"]) expect(reading(ratio)).toEqual({ volts: expect.closeTo(5, 6), warned: true });
+  });
+
+  it("saves back untouched although the file holds a wire with no length", () => {
+    const result = importMs14(file(probed("1.e-003")), { retainSource: true });
+    expect(result.schematic.wires.every((w) => w.points.some((p) => p.x !== w.points[0].x || p.y !== w.points[0].y))).toBe(true);
+    expect(serializeNativeMs14(result).length).toBeGreaterThan(0);
+  });
+});
+
+describe("a wire with no length", () => {
+  it("does not hide that the two wires crossing there need a label each", () => {
+    const crossing = (extra: string) => sheet(
+      "Main",
+      symbol("100", "1", 90, 150, 0, pinSymbol("101", "1", 0, 0) + pinSymbol("102", "2", 0, 18)) +
+        symbol("200", "2", 150, 90, 0, pinSymbol("201", "1", 0, 0) + pinSymbol("202", "2", 18, 0)) +
+        wire("300", "21", [[90, 150], [210, 150]]) + wire("301", "21", [[150, 90], [150, 210]]) + extra,
+      node("20", "0") + node("21", "out") +
+        component("1", "V1", "100", V_TEMPLATE, ["0", "5"], ["11", "12"]) +
+        component("2", "R1", "200", R_TEMPLATE, ["0", "1k"], ["13", "14"]) +
+        port("11", "1", "1", "21") + port("12", "2", "1", "20") + port("13", "1", "2", "21") + port("14", "2", "2", "20"),
+    );
+    for (const extra of ["", wire("302", "21", [[150, 150], [150, 150]])]) {
+      const text = buildNetlist(importMs14(file(crossing(extra))).schematic).text;
+      expect(text).toContain("vV1 out 0 dc 5");
+      expect(text).toContain("rR1 out 0 1k");
+    }
+  });
+});
 
 describe("hand-written circuit", () => {
   it("imports components, nets, wires and analyses", () => {

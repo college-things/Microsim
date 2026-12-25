@@ -1,6 +1,6 @@
 # What Microsim can't do
 
-This is the honest list: what won't be built, what can only be approximate, what isn't built yet, and what Claude, which is building this app, can't do or check without a person. It was written on 2026-11-05, while features are still being added, so section 3 will shrink.
+This is the honest list: what won't be built, what can only be approximate, what isn't built yet, and what Claude, which is building this app, can't do or check without a person. It was written on 2026-11-05 and last checked against the app on 2026-12-25, for 0.9.3.
 
 ## Design expansion update
 
@@ -89,7 +89,7 @@ These aren't impossible, but few or no samples use them.
 
 ## 2. What can only be approximate
 
-- **Results can differ from Multisim.** The engine, models and logic levels are the app's own. The project's tests use hand calculations, datasheet values and values stored in sample files. They don't compare against a running copy of Multisim.
+- **Results can differ from Multisim.** The engine, models and logic levels are the app's own. The project's tests use hand calculations, datasheet values and values stored in sample files. They don't compare against a running copy of Multisim, apart from single checks such as the scale of current probes.
 - **Library parts are fits, not vendor models.** The new student/hobby parts have documented public-datasheet fitting targets and automated behavior checks in [part models](part-models.md). Older generic fits may still need datasheet confirmation. Neither set is a manufacturer-qualified model.
 - **Microcontroller pins are ideal.** Programs and timing are designed to run cycle by cycle, but pins are perfect logic drivers. Too much current from a pin won't show up, and supply voltage has no effect. Crystals do nothing: the clock is a number. External bus cycles aren't modelled.
 - **Open-drain MCU pins need pull-ups.** The 8051 P0 and PIC RA4 release the pin when their latch is high. PIC inputs are high impedance. PIC internal PORTB pull-ups and analog pin modes are not modeled.
@@ -103,10 +103,7 @@ These aren't impossible, but few or no samples use them.
 
 These are planned, in this order. Until they land, the app can't do them.
 
-1. **Wrong-answer fixes**
-   - a DC solve that can read 2200 V on a 19 V circuit
-   - imported current clamps reading 1000 times too high
-   - runs that abort when a digital event lands beside a source's corner
+1. **One unconfirmed wrong answer.** An early note says a DC solve could read 2200 V on a 19 V circuit, without naming the circuit. It could not be reproduced for 0.9.3: all 133 installed NI samples were solved at seven supply levels each, and no connected node read an impossible voltage. A part with every pin left open can still show any voltage, for example U4 in Getting Started 1. If you see a voltage the circuit can't produce, please report it with the file.
 2. **Probes.** 83 of them in 44 samples are dropped when a file opens.
 3. **Opened circuits running as their file asks:** stored analyses, chosen outputs and simulation settings.
 4. **Opened sheets looking like the file:** page, frame, label spots, fonts and colours.
@@ -140,17 +137,17 @@ Imported NI LCDs still open with notices and do nothing. Supported NI PIC16 part
 **Needs you or another person**
 
 - **Passwords and keys.** Claude can't enter passwords or real API keys, or create accounts. You type `sudo` passwords yourself.
-- **Apple Developer ID, signing and notarization.** This needs your Apple account. Until then Mac builds are ad-hoc signed, and macOS warns people who download them.
+- **Apple Developer ID, signing and notarization.** This needs your Apple account, for every release. The Mac app that GitHub builds is unsigned; only the one you sign and notarize is meant for download.
 - **Legal review.** Claude can't give legal clearance. Counsel should look at `.ms14` support, how close the interface is to Multisim's, stored vendor model text, and the program files in microcontroller tests.
 - **Clearing the name.** `Microsim` is close to `Multisim`, and MicroSim was the company behind PSpice, with a past trademark for circuit design software. Claude can find public records but can't confirm whether the name is free to use.
-- **Choosing a license** and approving third-party notices.
+- **Approving third-party notices.** The project itself is MIT licensed.
 - **Merging to `main`, publishing to GitHub Pages and renaming the GitHub repository.** Claude can do these, but waits for your go-ahead.
 
 **Can't be checked without a person**
 
 - **Real Safari.** Testing uses Playwright's WebKit, which isn't the same as Safari. That leaves the file picker's filter, "Allow downloads", and whether Cmd+O and Cmd+S reach the app.
 - **Real hands on a Mac.** Trackpad gestures, a real second finger, and Fn and media keys were not tried by a person. Where they were tested, they were simulated events.
-- **The desktop app's native parts.** Real menus, file dialogs, the close guard and the window itself. CI proves the app builds, launches and runs a circuit, but nobody has used it. Your Mac is in use, so Claude runs tests there out of sight and doesn't take over the screen.
+- **The desktop app's native parts.** On Windows, the 0.9.3 build's real menus, file dialogs, close guard and main shortcuts were driven by a script, not by a person. Linux builds are only proven to launch and run a circuit in CI. Your Mac is in use, so Claude runs tests there out of sight and doesn't take over the screen.
 - **The live assistant.** It has never run against the real Anthropic API, because that needs your key. Tests use a mock.
 - **KiCad import.** Someone with KiCad has to confirm that the export opens there.
 - **Real circuits.** Nothing has been compared with hardware on a bench.
@@ -158,7 +155,7 @@ Imported NI LCDs still open with notices and do nothing. Supported NI PIC16 part
 
 **Limits on the work itself**
 
-- **Power cuts and usage limits.** Work stops when the PC loses power or a usage limit is reached, and it can't restart itself. Finished work stays on disk and goes to the `mac-testing-fixes` branch at each stage, but someone has to say "continue".
+- **Power cuts and usage limits.** Work stops when the PC loses power or a usage limit is reached, and it can't restart itself. Finished work stays on disk and is committed to a branch at each stage, but someone has to say "continue".
 - **Private test link.** It runs from your PC, so it's down whenever the PC is off.
 - **Proving it's bug-free.** Testing finds bugs but can't show none are left. So far every round of testing has found more.
 

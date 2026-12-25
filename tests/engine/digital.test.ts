@@ -238,6 +238,25 @@ a5 [d] [o] [a] we [cs] mem
 });
 
 describe("mixed signal", () => {
+  it("runs through digital edges a rounding error away from a source's corners", () => {
+    const deck = (delay: number) => `beside
+V2 b 0 PULSE(0 5 ${delay} 10n 10n ${1 / 3e5 / 2 - 1e-8} ${1 / 3e5})
+R2 b c 1k
+C2 c 0 10p
+a1 q0 cd
+.model cd d_clock(frequency=300k duty=0.5 delay=0)
+`;
+    // The same frequency in both sources, then offsets on either side of the smallest step.
+    for (const delay of [0, 1e-20, 1e-19, 1e-18, 1e-17, 1e-16, 1e-15]) {
+      const r = simulate(deck(delay), { type: "tran", tstep: 20e-9, tstop: 200e-6 });
+      expect(r.axis!.re.at(-1)).toBeCloseTo(200e-6, 12);
+      const from = r.axis!.re.findIndex((t) => t > 190e-6);
+      const v = Array.from(r.vectors.find((x) => x.name === "v(c)")!.re).slice(from);
+      expect(Math.max(...v)).toBeGreaterThan(4.99);
+      expect(Math.min(...v)).toBeLessThan(0.01);
+    }
+  });
+
   it("applies ADC thresholds, with unknown between them", () => {
     const r = simulate(`adc
 V1 in 0 PWL(0 0 3m 3 6m 0)
