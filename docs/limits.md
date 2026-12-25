@@ -147,7 +147,7 @@ Imported NI LCDs still open with notices and do nothing. Supported NI PIC16 part
 
 - **Real Safari.** Testing uses Playwright's WebKit, which isn't the same as Safari. That leaves the file picker's filter, "Allow downloads", and whether Cmd+O and Cmd+S reach the app.
 - **Real hands on a Mac.** Trackpad gestures, a real second finger, and Fn and media keys were not tried by a person. Where they were tested, they were simulated events.
-- **The desktop app's native parts.** Real menus, file dialogs, the close guard and the window itself. CI proves the app builds, launches and runs a circuit, but nobody has used it. Your Mac is in use, so Claude runs tests there out of sight and doesn't take over the screen.
+- **The desktop app's native parts.** On Windows, the 0.9.3 build's real menus, file dialogs, close guard and main shortcuts were driven by a script, not by a person. Linux builds are only proven to launch and run a circuit in CI. Your Mac is in use, so Claude runs tests there out of sight and doesn't take over the screen.
 - **The live assistant.** It has never run against the real Anthropic API, because that needs your key. Tests use a mock.
 - **KiCad import.** Someone with KiCad has to confirm that the export opens there.
 - **Real circuits.** Nothing has been compared with hardware on a bench.

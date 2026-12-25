@@ -77,6 +77,12 @@ export interface NativeMenuItem {
   accelerator?: string;
 }
 
+/** Closes the window through its close handling, so unsaved work is asked about. */
+export async function closeWindow(): Promise<void> {
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().close();
+}
+
 /**
  * Puts menus in the window's native menu bar: the Mac menu bar, or the window's own on Windows and Linux.
  * Returns false when not running in the desktop shell.
@@ -87,11 +93,6 @@ export async function installNativeMenu(appName: string, menus: Record<string, N
   const localize=(source:string)=>t(source,language);
   const { Menu, MenuItem, PredefinedMenuItem, Submenu } = await import("@tauri-apps/api/menu");
   const mac = isMac();
-  // The standard Quit item is reported to skip close handling, which would lose unsaved work.
-  const close = async () => {
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    await getCurrentWindow().close();
-  };
   const submenus = [];
   if (mac) submenus.push(await Submenu.new({
     text: appName,
@@ -99,7 +100,8 @@ export async function installNativeMenu(appName: string, menus: Record<string, N
       await PredefinedMenuItem.new({ item: { About: null } }),
       await PredefinedMenuItem.new({ item: "Separator" }),
       await PredefinedMenuItem.new({ item: "Hide" }),
-      await MenuItem.new({ text: localize(`Quit ${appName}`), accelerator: "CmdOrCtrl+Q", action: () => void close() }),
+      // The standard Quit item is reported to skip close handling, which would lose unsaved work.
+      await MenuItem.new({ text: localize(`Quit ${appName}`), accelerator: "CmdOrCtrl+Q", action: () => void closeWindow() }),
     ],
   }));
   for (const [text, entries] of Object.entries(menus)) {
@@ -117,7 +119,7 @@ export async function installNativeMenu(appName: string, menus: Record<string, N
     // Windows and Linux end the File menu with Exit instead of a Mac app menu's Quit.
     if (text === "File" && !mac) {
       items.push(await PredefinedMenuItem.new({ item: "Separator" }));
-      items.push(await MenuItem.new({ text: localize('Exit'), accelerator: "Ctrl+Q", action: () => void close() }));
+      items.push(await MenuItem.new({ text: localize('Exit'), accelerator: "Ctrl+Q", action: () => void closeWindow() }));
     }
     submenus.push(await Submenu.new({ text:localize(text), items }));
   }
