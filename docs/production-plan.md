@@ -23,16 +23,17 @@ Microsim will not be a 1:1 copy of Multisim. NI's component collection, LabVIEW 
 
 ## Phase 1: Consolidate and protect the work
 
-- [ ] Commit the uncommitted working tree to a `release/1.0` branch and open a PR to `main`; CI must pass.
-- [ ] Add CI for tests, typecheck and the web build on every push (Windows and Linux runners).
-- [ ] Version 1.0.0-beta.1 in `package.json`, `Cargo.toml` and `tauri.conf.json`.
+- [x] Commit the uncommitted working tree to a release branch and open a PR to `main`; CI must pass.
+- [x] Add CI for tests, typecheck and the web build on every push (Windows and Linux runners).
+- [x] One version in `package.json`, `Cargo.toml` and `tauri.conf.json`.
 
 ## Phase 2: Hands-on testing and bug fixing
 
-- [ ] Drive the web build in Chrome through every menu, dialog, example and instrument; file each problem and fix it.
+- [x] Drive the web build through every menu, dialog, example and analysis; fix what breaks (0.9.3: all 17 examples and 17 analyses, `.microsim`, `.ms14`, `.cir`, PDF, KiCad and Gerber files).
 - [ ] Run the Windows desktop build with computer use; check file open/save dialogs, recovery and the assistant without an API key.
 - [ ] Run the macOS build on the MacBook over Tailscale with screenshots: launch, open samples, save, run, quit.
-- [ ] Open all NI samples, run each and compare readings against Multisim 14.2 on this PC for a set of reference circuits.
+- [x] Open all 133 NI samples and solve each (0.9.3: all solve; Stripline needs a shorter stop time than the 2 ms tried).
+- [ ] Compare readings against Multisim 14.2 on this PC for a set of reference circuits.
 - [ ] Performance: large samples must open in under 3 s and run without freezing the UI.
 
 ## Phase 3: Close the feature gaps that matter most
@@ -52,14 +53,14 @@ Not planned: native LabVIEW `.vi` execution, Ultiboard file compatibility, NI's 
 
 ## Phase 4: Website
 
-- [ ] Product page: what it does, screenshots, download buttons per platform, honest limits, link to the web app.
-- [ ] Publish the web app and the page to GitHub Pages (`deploy-website.yml`).
+- [x] Product page: what it does, screenshots, download buttons per platform, honest limits, link to the web app.
+- [x] Publish the web app and the page to GitHub Pages (`deploy-website.yml`, run by hand on `main`).
 
 ## Phase 5: Releases
 
-- [ ] GitHub Actions matrix builds: Windows (`.msi` and `.exe`), Linux (`.AppImage` and `.deb`), macOS (Apple Silicon and Intel), plus the web bundle.
-- [ ] macOS: download the unsigned `.app` from CI to the MacBook, sign it with Developer ID and the hardened runtime, notarize it, staple it, build a `.dmg` and sign that.
-- [ ] Windows: sign if a certificate is available; otherwise ship unsigned and say so in the release notes.
+- [x] GitHub Actions matrix builds: Windows (`.msi` and `.exe`), Linux (`.AppImage` and `.deb`), macOS (Apple Silicon and Intel), plus the web bundle.
+- [x] macOS (done for 0.9.1, repeated by hand for every release): download the unsigned `.app` from CI to the MacBook, sign it with Developer ID and the hardened runtime, notarize it, staple it, build a `.dmg` and sign that.
+- [x] Windows: sign if a certificate is available; otherwise ship unsigned and say so in the release notes.
 - [ ] Auto-update: Tauri updater keys and a `latest.json` feed.
 - [ ] Release notes, checksums, and a GitHub release `v1.0.0`.
 

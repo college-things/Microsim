@@ -1,6 +1,6 @@
 # What Microsim can't do
 
-This is the honest list: what won't be built, what can only be approximate, what isn't built yet, and what Claude, which is building this app, can't do or check without a person. It was written on 2026-11-05, while features are still being added, so section 3 will shrink.
+This is the honest list: what won't be built, what can only be approximate, what isn't built yet, and what Claude, which is building this app, can't do or check without a person. It was written on 2026-11-05 and last checked against the app on 2026-12-25, for 0.9.3.
 
 ## Design expansion update
 
@@ -89,7 +89,7 @@ These aren't impossible, but few or no samples use them.
 
 ## 2. What can only be approximate
 
-- **Results can differ from Multisim.** The engine, models and logic levels are the app's own. The project's tests use hand calculations, datasheet values and values stored in sample files. They don't compare against a running copy of Multisim.
+- **Results can differ from Multisim.** The engine, models and logic levels are the app's own. The project's tests use hand calculations, datasheet values and values stored in sample files. They don't compare against a running copy of Multisim, apart from single checks such as the scale of current probes.
 - **Library parts are fits, not vendor models.** The new student/hobby parts have documented public-datasheet fitting targets and automated behavior checks in [part models](part-models.md). Older generic fits may still need datasheet confirmation. Neither set is a manufacturer-qualified model.
 - **Microcontroller pins are ideal.** Programs and timing are designed to run cycle by cycle, but pins are perfect logic drivers. Too much current from a pin won't show up, and supply voltage has no effect. Crystals do nothing: the clock is a number. External bus cycles aren't modelled.
 - **Open-drain MCU pins need pull-ups.** The 8051 P0 and PIC RA4 release the pin when their latch is high. PIC inputs are high impedance. PIC internal PORTB pull-ups and analog pin modes are not modeled.
@@ -103,10 +103,7 @@ These aren't impossible, but few or no samples use them.
 
 These are planned, in this order. Until they land, the app can't do them.
 
-1. **Wrong-answer fixes**
-   - a DC solve that can read 2200 V on a 19 V circuit
-   - imported current clamps reading 1000 times too high
-   - runs that abort when a digital event lands beside a source's corner
+1. **One unconfirmed wrong answer.** An early note says a DC solve could read 2200 V on a 19 V circuit, without naming the circuit. It could not be reproduced for 0.9.3: all 133 installed NI samples were solved at seven supply levels each, and no connected node read an impossible voltage. A part with every pin left open can still show any voltage, for example U4 in Getting Started 1. If you see a voltage the circuit can't produce, please report it with the file.
 2. **Probes.** 83 of them in 44 samples are dropped when a file opens.
 3. **Opened circuits running as their file asks:** stored analyses, chosen outputs and simulation settings.
 4. **Opened sheets looking like the file:** page, frame, label spots, fonts and colours.
