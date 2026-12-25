@@ -1626,21 +1626,24 @@ export class Analysis {
         run.quietSteps = ratio < RINGING_RATIO ? run.quietSteps + 1 : 0;
         if (run.quietSteps >= 2 * STEPS_PER_CYCLE) run.ringing = false;
       }
-      const softOnly = hit && target !== nextBp && !discontinuity;
+      // A digital event can land a rounding error before a source's corner. Too little time is left
+      // for a step of its own, so the corner counts as reached here.
+      const corner = nextBp - t <= eps;
+      const softOnly = hit && !corner && !discontinuity;
       if (softOnly) {
         // Purely digital event: the analog waveform is unaffected, so keep the integration going.
         if (hTry < 0.25 * h) nHist = Math.min(nHist, 2);
         else nHist++;
         hLast = -1;
         order = beHold > 0 ? 1 : nHist >= 2 ? 2 : 1;
-      } else if (hit || discontinuity) {
+      } else if (hit || corner || discontinuity) {
         if (run.ringCap < Infinity) {
           run.ringing = true;
           run.quietSteps = 0;
         }
         nextBp = firstBreak(t, eps);
         const gap = nextBp - t;
-        const basis = hit ? Math.min(h, hTry * 16) : tCap;
+        const basis = hit || corner ? Math.min(h, hTry * 16) : tCap;
         h = Math.min(0.1 * basis, 0.01 * tCap, 0.1 * gap);
         if (discontinuity) h = Math.max(h, hLteFloor);
         h = Math.max(h, 2 * hmin);
