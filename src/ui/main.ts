@@ -2828,7 +2828,7 @@ window.addEventListener("keydown", (e) => {
   if (command && key === "p") { e.preventDefault(); printDialog(); return; }
   if (command && key === "s") { e.preventDefault(); void saveCircuit(e.shiftKey); return; }
   // With the page focused, the Windows menu bar never sees its own shortcuts.
-  if (command && key === "q" && isTauri() && !isMac()) { e.preventDefault(); void closeWindow(); return; }
+  if (command && !e.altKey && key === "q" && isTauri() && !isMac()) { e.preventDefault(); void closeWindow(); return; }
   if (e.key === "F5") { e.preventDefault(); void simulateRun(); return; }
   if (e.key === "F6") { e.preventDefault(); analysesDialog(); return; }
   // In the chat, Cmd+Return sends the message.

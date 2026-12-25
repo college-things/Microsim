@@ -1505,7 +1505,10 @@ function importUnchecked(bytes: Uint8Array, retainSource: boolean): { result: Im
   }
 
   const components = buckets.flatMap((b) => b.components);
-  const wires = buckets.flatMap((b) => b.wires);
+  // Opening a saved circuit drops a wire with no length, so one left in would look like an edit and
+  // stop the original file from being saved. It goes before the nets are bound: one lying where two
+  // wires cross joins them, and without it each needs a label of its own.
+  const wires = buckets.flatMap((b) => b.wires).filter((w) => w.points.some((p) => p.x !== w.points[0].x || p.y !== w.points[0].y));
   const labels = buckets.flatMap((b) => b.labels);
   const texts = buckets.flatMap((b) => b.texts);
 
@@ -1566,10 +1569,7 @@ function importUnchecked(bytes: Uint8Array, retainSource: boolean): { result: Im
 
   const xmlText = bytesToText(xmlBytes);
   convertNiMcus(components, xmlText, issues);
-  // A wire with no length joins nothing that its point does not, and opening a saved circuit drops
-  // it. Left in, it would look like an edit and stop the original file from being saved.
-  const drawn = wires.filter((w) => w.points.some((p) => p.x !== w.points[0].x || p.y !== w.points[0].y));
-  const schematic = { name, components, wires: drawn, labels, texts, definitions: definitionLines.join("\n") };
+  const schematic = { name, components, wires, labels, texts, definitions: definitionLines.join("\n") };
   if (retainSource) Object.assign(schematic, { nativeMs14: { xml: xmlText, baseline: JSON.stringify(schematic) } });
   return {
     result: {

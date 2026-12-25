@@ -5,11 +5,12 @@ export const isMac = () => navigator.platform.toLowerCase().includes("mac");
 
 /**
  * The key pressed as a Latin keyboard names it. Shortcuts go by the key's place when the layout
- * types another alphabet, so Ctrl+S works while the keyboard is set to Ukrainian or Russian.
+ * types another alphabet, so Ctrl+S works while the keyboard is set to Ukrainian or Russian. Alt
+ * and Option type symbols, some of them Greek letters, so those are never taken for a shortcut.
  */
-export function shortcutKey(e: Pick<KeyboardEvent, "key" | "code">): string {
+export function shortcutKey(e: Pick<KeyboardEvent, "key" | "code" | "altKey">): string {
   const key = e.key.toLowerCase();
-  if (key.length !== 1 || key < "\u0370") return key;
+  if (e.altKey || key.length !== 1 || !/\p{L}/u.test(key) || /\p{Script=Latin}/u.test(key)) return key;
   const letter = /^Key([A-Z])$/.exec(e.code ?? "");
   if (letter) return letter[1].toLowerCase();
   return { Comma: ",", Period: ".", Slash: "/", Semicolon: ";" }[e.code ?? ""] ?? key;

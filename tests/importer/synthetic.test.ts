@@ -120,6 +120,26 @@ describe("current probe", () => {
   });
 });
 
+describe("a wire with no length", () => {
+  it("does not hide that the two wires crossing there need a label each", () => {
+    const crossing = (extra: string) => sheet(
+      "Main",
+      symbol("100", "1", 90, 150, 0, pinSymbol("101", "1", 0, 0) + pinSymbol("102", "2", 0, 18)) +
+        symbol("200", "2", 150, 90, 0, pinSymbol("201", "1", 0, 0) + pinSymbol("202", "2", 18, 0)) +
+        wire("300", "21", [[90, 150], [210, 150]]) + wire("301", "21", [[150, 90], [150, 210]]) + extra,
+      node("20", "0") + node("21", "out") +
+        component("1", "V1", "100", V_TEMPLATE, ["0", "5"], ["11", "12"]) +
+        component("2", "R1", "200", R_TEMPLATE, ["0", "1k"], ["13", "14"]) +
+        port("11", "1", "1", "21") + port("12", "2", "1", "20") + port("13", "1", "2", "21") + port("14", "2", "2", "20"),
+    );
+    for (const extra of ["", wire("302", "21", [[150, 150], [150, 150]])]) {
+      const text = buildNetlist(importMs14(file(crossing(extra))).schematic).text;
+      expect(text).toContain("vV1 out 0 dc 5");
+      expect(text).toContain("rR1 out 0 1k");
+    }
+  });
+});
+
 describe("hand-written circuit", () => {
   it("imports components, nets, wires and analyses", () => {
     const result = importBoth(file(flat())).view;

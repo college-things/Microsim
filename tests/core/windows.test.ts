@@ -25,16 +25,22 @@ describe("where a floating window may sit", () => {
 
 describe("shortcuts on other keyboard layouts", () => {
   it("goes by the key's place when the layout types Cyrillic", () => {
-    expect(shortcutKey({ key: "і", code: "KeyS" })).toBe("s");
-    expect(shortcutKey({ key: "Я", code: "KeyZ" })).toBe("z");
-    expect(shortcutKey({ key: "б", code: "Comma" })).toBe(",");
+    expect(shortcutKey({ key: "і", code: "KeyS", altKey: false })).toBe("s");
+    expect(shortcutKey({ key: "Я", code: "KeyZ", altKey: false })).toBe("z");
+    expect(shortcutKey({ key: "б", code: "Comma", altKey: false })).toBe(",");
   });
 
   it("goes by the letter on every Latin layout", () => {
     // A French keyboard has A where an American one has Q.
-    expect(shortcutKey({ key: "A", code: "KeyQ" })).toBe("a");
-    expect(shortcutKey({ key: "é", code: "Digit2" })).toBe("é");
-    expect(shortcutKey({ key: "Enter", code: "Enter" })).toBe("enter");
+    expect(shortcutKey({ key: "A", code: "KeyQ", altKey: false })).toBe("a");
+    expect(shortcutKey({ key: "é", code: "Digit2", altKey: false })).toBe("é");
+    expect(shortcutKey({ key: "Enter", code: "Enter", altKey: false })).toBe("enter");
+  });
+
+  it("leaves the symbols that Option types on a Mac alone", () => {
+    expect(shortcutKey({ key: "†", code: "KeyT", altKey: true })).toBe("†");
+    expect(shortcutKey({ key: "π", code: "KeyP", altKey: true })).toBe("π");
+    expect(shortcutKey({ key: "“", code: "KeyV", altKey: false })).toBe("“");
   });
 });
 
