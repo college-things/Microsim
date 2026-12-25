@@ -75,7 +75,7 @@ Or run the `Build macOS app` workflow in GitHub Actions, which uploads a `.dmg`.
 
 1. Set the version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`, and write `docs/releases/<version>.md`.
 2. Push a tag such as `v0.9.3`. The `Release` workflow puts the Windows and Linux installers on a draft GitHub release and uploads the unsigned Mac app as the `Microsim-macOS-unsigned` artifact.
-3. On the Mac, sign and notarize that app with `scripts/sign-macos-xcode.sh`, or with `scripts/sign-macos.sh` if the team's Developer ID certificate is in the keychain. Both refuse to sign for any team but the project's (`TEAM_ID`).
+3. On the Mac, sign and notarize that app with `scripts/sign-macos-xcode.sh`, or with `scripts/sign-macos.sh` if the team's Developer ID certificate is in the keychain. Both work for the project's team unless `TEAM_ID` names another, and fail if the signed app belongs to any other team.
 4. Add the Mac `.dmg` and `.zip` and a `SHA256SUMS` file to the draft, paste the notes and publish it.
 5. Run the `Deploy website` workflow by hand on `main`. The run a release starts is refused, because the `github-pages` environment accepts only the `main` branch.
 

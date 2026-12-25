@@ -137,10 +137,10 @@ Imported NI LCDs still open with notices and do nothing. Supported NI PIC16 part
 **Needs you or another person**
 
 - **Passwords and keys.** Claude can't enter passwords or real API keys, or create accounts. You type `sudo` passwords yourself.
-- **Apple Developer ID, signing and notarization.** This needs your Apple account. Until then Mac builds are ad-hoc signed, and macOS warns people who download them.
+- **Apple Developer ID, signing and notarization.** This needs your Apple account, for every release. The Mac app that GitHub builds is unsigned; only the one you sign and notarize is meant for download.
 - **Legal review.** Claude can't give legal clearance. Counsel should look at `.ms14` support, how close the interface is to Multisim's, stored vendor model text, and the program files in microcontroller tests.
 - **Clearing the name.** `Microsim` is close to `Multisim`, and MicroSim was the company behind PSpice, with a past trademark for circuit design software. Claude can find public records but can't confirm whether the name is free to use.
-- **Choosing a license** and approving third-party notices.
+- **Approving third-party notices.** The project itself is MIT licensed.
 - **Merging to `main`, publishing to GitHub Pages and renaming the GitHub repository.** Claude can do these, but waits for your go-ahead.
 
 **Can't be checked without a person**
@@ -155,7 +155,7 @@ Imported NI LCDs still open with notices and do nothing. Supported NI PIC16 part
 
 **Limits on the work itself**
 
-- **Power cuts and usage limits.** Work stops when the PC loses power or a usage limit is reached, and it can't restart itself. Finished work stays on disk and goes to the `mac-testing-fixes` branch at each stage, but someone has to say "continue".
+- **Power cuts and usage limits.** Work stops when the PC loses power or a usage limit is reached, and it can't restart itself. Finished work stays on disk and is committed to a branch at each stage, but someone has to say "continue".
 - **Private test link.** It runs from your PC, so it's down whenever the PC is off.
 - **Proving it's bug-free.** Testing finds bugs but can't show none are left. So far every round of testing has found more.
 

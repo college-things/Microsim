@@ -22,7 +22,7 @@ import { billOfMaterials, bomToCsv, bomToHtml, electricalRulesCheck, kicadNetlis
 import { indicatorParts, indicatorVectors, readIndicator } from "../core/indicators";
 import { parseDeck } from "../core/deck";
 import { limitIssues, unsimulatedParts } from "../core/limits";
-import { closeWindow, guardWindowClose, installNativeMenu, isMac, isTauri, nativeAccelerator, openFile, saveFile } from "./platform";
+import { closeWindow, guardWindowClose, installNativeMenu, isMac, isTauri, nativeAccelerator, openFile, saveFile, shortcutKey } from "./platform";
 import { parseCircuit, serializeCircuit, type CircuitFile } from "../core/file";
 import { applyInteractive, validateImportedParam } from "../importer/interactive";
 import { renderMarkdown } from "./markdown";
@@ -1378,7 +1378,7 @@ function dialog(title: string, build: (body: HTMLElement, close: () => void) => 
     } else if (e.key === "Enter" && !e.isComposing && (e.target as HTMLElement).matches?.("input")) {
       e.preventDefault();
       box.querySelector<HTMLElement>(".dialog-actions .primary")?.click();
-    } else if (e.key === "F5" || ((e.metaKey || e.ctrlKey) && /^[ops]$/i.test(e.key))) {
+    } else if (e.key === "F5" || ((e.metaKey || e.ctrlKey) && /^[ops]$/.test(shortcutKey(e)))) {
       // The browser would reload, or open its own panels over the dialog.
       e.preventDefault();
     }
@@ -2769,7 +2769,7 @@ window.addEventListener("blur", () => {
 });
 window.addEventListener("keyup", (e) => {
   if (!heldButtons.size) return;
-  const released = e.key === " " ? "space" : e.key.toLowerCase();
+  const released = e.key === " " ? "space" : shortcutKey(e);
   const letGo = [...heldButtons].filter(([, key]) => key === released).map(([id]) => id);
   if (!letGo.length) return;
   for (const id of letGo) heldButtons.delete(id);
@@ -2777,7 +2777,7 @@ window.addEventListener("keyup", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
-  const keypad = doc.sheet.components.find((c) => c.kind === "keypad4x4" && c.params.pressed === e.key.toUpperCase());
+  const keypad = doc.sheet.components.find((c) => c.kind === "keypad4x4" && c.params.pressed === shortcutKey(e).toUpperCase());
   if (keypad) pressKeypad(keypad, "none");
 });
 
@@ -2794,9 +2794,9 @@ window.addEventListener("keydown", (e) => {
   // A selected keypad takes its own legends from the keyboard, held for as long as the key is.
   const keypad = !command && !e.altKey && canvas.selection.size === 1 && !(e.target as HTMLElement).matches?.("input, textarea, select")
     ? doc.sheet.components.find((c) => c.kind === "keypad4x4" && canvas.selection.has(c.id)) : undefined;
-  if (keypad && KEYPAD_KEYS.includes(e.key.toUpperCase())) {
+  if (keypad && KEYPAD_KEYS.includes(shortcutKey(e).toUpperCase())) {
     e.preventDefault();
-    if (!e.repeat) pressKeypad(keypad, e.key.toUpperCase());
+    if (!e.repeat) pressKeypad(keypad, shortcutKey(e).toUpperCase());
     return;
   }
   // So does an open menu, wherever focus happens to be, except that a shortcut closes it and acts.
@@ -2822,7 +2822,7 @@ window.addEventListener("keydown", (e) => {
   }
   const target = e.target as HTMLElement;
   const typing = target.matches?.("input, textarea, select") ?? false;
-  const key = e.key.toLowerCase();
+  const key = shortcutKey(e);
   if(command&&key===','){e.preventDefault();settingsDialog();return;}
   if (command && key === "o") { e.preventDefault(); void openCircuit(); return; }
   if (command && key === "p") { e.preventDefault(); printDialog(); return; }

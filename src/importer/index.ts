@@ -245,15 +245,21 @@ function registerModels(ctx: Context, sheet: Sheet): void {
 const PROBE_MODEL = /^(\s*\.subckt\s+)(\S+)(\s+1\s+2\s+3\s*\n\s*v1\s+2\s+1\s+dc\s+0\s*\n\s*h1\s+0\s+3\s+v1\s+)(\S+)(\s*\n\s*\.ends[\s\S]*)$/i;
 
 /**
- * A current probe's stored model keeps the factory gain of 1000 V/A whatever the probe is set to.
+ * A current probe's stored model can hold another gain than the probe is set to, usually 1000 V/A.
  * Multisim writes the probe's own ratio, in V/mA, into the model when it runs, so this does too.
  */
-function scaleProbe(ctx: Context, spice: string, model: ModelEntry, ratio: string | undefined): string {
+function scaleProbe(ctx: Context, refDes: string, spice: string, model: ModelEntry, ratio: string | undefined): string {
   const stored = PROBE_MODEL.exec(model.text);
-  const gain = parseFloat(ratio ?? "") * 1000;
-  if (!stored || !Number.isFinite(gain) || Math.abs(gain - parseFloat(stored[4])) <= 1e-9 * Math.abs(gain)) return spice;
+  if (!stored) return spice;
+  const gain = Number((ratio ?? "").trim().replace(",", ".") || NaN) * 1000;
+  if (!Number.isFinite(gain) || gain <= 0) {
+    ctx.issues.push({ severity: "warning", refDes, message: `Instrument: this current probe's ratio could not be read, so it keeps the ${parseFloat(stored[4])} V/A of its stored model.` });
+    return spice;
+  }
+  if (Math.abs(gain - parseFloat(stored[4])) <= 1e-9 * gain) return spice;
   const scale = Number(gain.toPrecision(12));
-  const name = `${model.name}_${sanitize(String(scale))}`;
+  // Multisim itself adds plain numbers to model names, so the word keeps these apart from stored ones.
+  const name = `${model.name}_ratio_${sanitize(String(scale))}`;
   ctx.models.set(name.toLowerCase(), { name, text: `${stored[1]}${name}${stored[3]}${scale}${stored[5]}` });
   return spice.split(/(\s+)/).map((word) => (word.toLowerCase() === model.name.toLowerCase() ? name : word)).join("");
 }
@@ -909,7 +915,7 @@ function flattenSheet(ctx: Context, sheet: Sheet, suffix: string, parentNets: Ma
       // This part only ties its pin to ground, which the net name already does.
       spice = "";
     } else if (spice) {
-      if (model && classOf(symbol ?? item) === "CIITIMeterSymbolComp") spice = scaleProbe(ctx, spice, model, sheet.instruments.get(localName)?.RATIOVALUE);
+      if (model && classOf(symbol ?? item) === "CIITIMeterSymbolComp") spice = scaleProbe(ctx, refDes, spice, model, sheet.instruments.get(localName)?.RATIOVALUE);
       useModels(ctx, spice);
     } else if (template.trim() && !plan && !isInstance) {
       count(ctx, "script-only part");
@@ -1560,7 +1566,10 @@ function importUnchecked(bytes: Uint8Array, retainSource: boolean): { result: Im
 
   const xmlText = bytesToText(xmlBytes);
   convertNiMcus(components, xmlText, issues);
-  const schematic = { name, components, wires, labels, texts, definitions: definitionLines.join("\n") };
+  // A wire with no length joins nothing that its point does not, and opening a saved circuit drops
+  // it. Left in, it would look like an edit and stop the original file from being saved.
+  const drawn = wires.filter((w) => w.points.some((p) => p.x !== w.points[0].x || p.y !== w.points[0].y));
+  const schematic = { name, components, wires: drawn, labels, texts, definitions: definitionLines.join("\n") };
   if (retainSource) Object.assign(schematic, { nativeMs14: { xml: xmlText, baseline: JSON.stringify(schematic) } });
   return {
     result: {

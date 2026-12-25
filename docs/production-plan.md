@@ -59,7 +59,7 @@ Not planned: native LabVIEW `.vi` execution, Ultiboard file compatibility, NI's 
 ## Phase 5: Releases
 
 - [x] GitHub Actions matrix builds: Windows (`.msi` and `.exe`), Linux (`.AppImage` and `.deb`), macOS (Apple Silicon and Intel), plus the web bundle.
-- [x] macOS (done for 0.9.1, repeated by hand for every release): download the unsigned `.app` from CI to the MacBook, sign it with Developer ID and the hardened runtime, notarize it, staple it, build a `.dmg` and sign that.
+- [x] macOS (done for 0.9.1, repeated by hand for every release): download the unsigned `.app` from CI to the MacBook, sign it with Developer ID and the hardened runtime, notarize it, staple it and build a `.dmg` (`sign-macos-xcode.sh` signs the app inside, not the `.dmg` itself).
 - [x] Windows: sign if a certificate is available; otherwise ship unsigned and say so in the release notes.
 - [ ] Auto-update: Tauri updater keys and a `latest.json` feed.
 - [ ] Release notes, checksums, and a GitHub release `v1.0.0`.

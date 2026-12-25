@@ -3,6 +3,18 @@ import { t, getLocale } from './i18n';
 export const isTauri = () => "__TAURI_INTERNALS__" in window;
 export const isMac = () => navigator.platform.toLowerCase().includes("mac");
 
+/**
+ * The key pressed as a Latin keyboard names it. Shortcuts go by the key's place when the layout
+ * types another alphabet, so Ctrl+S works while the keyboard is set to Ukrainian or Russian.
+ */
+export function shortcutKey(e: Pick<KeyboardEvent, "key" | "code">): string {
+  const key = e.key.toLowerCase();
+  if (key.length !== 1 || key < "\u0370") return key;
+  const letter = /^Key([A-Z])$/.exec(e.code ?? "");
+  if (letter) return letter[1].toLowerCase();
+  return { Comma: ",", Period: ".", Slash: "/", Semicolon: ";" }[e.code ?? ""] ?? key;
+}
+
 export interface OpenedFile {
   name: string;
   path?: string;
