@@ -147,8 +147,10 @@ unlike every other repeated name. Repeated numeric names are real: members of a 
 `CIITIMeterSymbolComp` draws a probe clamped on a wire. Its model is `.subckt X 1 2 3`, `v1 2 1 dc 0`, `h1 0 3 v1 K`,
 but pins 1 and 2 have no node, so as stored it reads nothing. The clamp is the first `CODEllipseComp`, where the file splits
 the wire into two ending at that point. `Direction` is the arrow, inferred as 1 up, 3 right, 5 down, 7 left: all 26 probes
-in the samples are 3 or 5, and all have a wire running along or against the arrow (one clamps a corner). Current entering pin 1 reads positive. `WB_RATIOVALUE` holds the
-ratio, already in the model's `K`. Checked by simulation: the reading in TrapezoidalOscillation matches 1000 C dv/dt.
+in the samples are 3 or 5, and all have a wire running along or against the arrow (one clamps a corner). Current entering pin 1 reads positive. `K` is
+1000 V/A in every stored probe model, whatever the probe is set to. `NI_EWB_RATIOVALUE` in the instrument's settings holds
+the real ratio in V/mA, and Multisim writes it into the model when it runs. Checked against the deck Multisim 14.2 lists after
+a run: 0.001 becomes 1 V/A (ControlledRectifier, TrapezoidalOscillation) and 1 becomes 1000 V/A (ThreePhaseInverter, XCP2).
 
 ## SPICE templates
 

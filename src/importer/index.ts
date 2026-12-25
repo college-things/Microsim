@@ -241,6 +241,23 @@ function registerModels(ctx: Context, sheet: Sheet): void {
 }
 
 /** Marks a model used, along with every model its text names, without rescanning any text. */
+/** A current probe's stored model: pins 1 and 2 sense the current, pin 3 gives it as a voltage. */
+const PROBE_MODEL = /^(\s*\.subckt\s+)(\S+)(\s+1\s+2\s+3\s*\n\s*v1\s+2\s+1\s+dc\s+0\s*\n\s*h1\s+0\s+3\s+v1\s+)(\S+)(\s*\n\s*\.ends[\s\S]*)$/i;
+
+/**
+ * A current probe's stored model keeps the factory gain of 1000 V/A whatever the probe is set to.
+ * Multisim writes the probe's own ratio, in V/mA, into the model when it runs, so this does too.
+ */
+function scaleProbe(ctx: Context, spice: string, model: ModelEntry, ratio: string | undefined): string {
+  const stored = PROBE_MODEL.exec(model.text);
+  const gain = parseFloat(ratio ?? "") * 1000;
+  if (!stored || !Number.isFinite(gain) || Math.abs(gain - parseFloat(stored[4])) <= 1e-9 * Math.abs(gain)) return spice;
+  const scale = Number(gain.toPrecision(12));
+  const name = `${model.name}_${sanitize(String(scale))}`;
+  ctx.models.set(name.toLowerCase(), { name, text: `${stored[1]}${name}${stored[3]}${scale}${stored[5]}` });
+  return spice.split(/(\s+)/).map((word) => (word.toLowerCase() === model.name.toLowerCase() ? name : word)).join("");
+}
+
 function useModels(ctx: Context, text: string): void {
   const pending = [text];
   while (pending.length) {
@@ -892,6 +909,7 @@ function flattenSheet(ctx: Context, sheet: Sheet, suffix: string, parentNets: Ma
       // This part only ties its pin to ground, which the net name already does.
       spice = "";
     } else if (spice) {
+      if (model && classOf(symbol ?? item) === "CIITIMeterSymbolComp") spice = scaleProbe(ctx, spice, model, sheet.instruments.get(localName)?.RATIOVALUE);
       useModels(ctx, spice);
     } else if (template.trim() && !plan && !isInstance) {
       count(ctx, "script-only part");

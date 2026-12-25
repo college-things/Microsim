@@ -111,20 +111,20 @@ describe.skipIf(!samples.length)("current probes", () => {
     const t = r.axis!.re;
     const v = vector(r, top);
     const probe = vector(r, out);
-    // 1 mV per mA, so the output in volts is the current in amps times 1000.
+    // The probe is set to 1 mV per mA, so the output in volts is the current in amps.
     let dot = 0;
     let self = 0;
     let other = 0;
     for (let i = Math.floor(t.length / 3); i < t.length; i++) {
       const dt = t[i] - t[i - 1];
       if (dt <= 0) continue;
-      const expected = 1e3 * 1e-6 * ((v[i] - v[i - 1]) / dt);
+      const expected = 1e-6 * ((v[i] - v[i - 1]) / dt);
       dot += expected * probe[i] * dt;
       self += expected * expected * dt;
       other += probe[i] * probe[i] * dt;
     }
     const correlation = dot / Math.sqrt(self * other);
-    console.log(`XCP1 against 1000 * C dv/dt: correlation ${correlation.toFixed(3)}, gain ${(dot / self).toFixed(3)}`);
+    console.log(`XCP1 against C dv/dt: correlation ${correlation.toFixed(3)}, gain ${(dot / self).toFixed(3)}`);
     expect(self).toBeGreaterThan(0);
     expect(correlation).toBeGreaterThan(0.9);
     expect(dot / self).toBeGreaterThan(0.8);
@@ -146,10 +146,11 @@ describe.skipIf(!samples.length)("current probes", () => {
       dot += current * probe[i];
       self += current * current;
     }
-    // The stored ratio is 1 V per A here if the model's K is 1000 per A at 1 mV/mA: read it as a gain.
+    // Set to 1 mV per mA: Multisim runs this probe at 1 V per A, though the stored model says 1000.
     const gain = dot / self;
     console.log(`ControlledRectifier XCP gain against load current: ${gain.toFixed(1)} V/A`);
-    expect(gain).toBeGreaterThan(0);
+    expect(gain).toBeGreaterThan(0.95);
+    expect(gain).toBeLessThan(1.05);
   }, 60000);
 
   it("BuckConverterInteractive: pointing right, the probe reads positive inductor current", () => {
@@ -161,6 +162,18 @@ describe.skipIf(!samples.length)("current probes", () => {
     console.log(`BuckConverterInteractive XCP mean output ${mean.toFixed(3)} V`);
     expect(mean).toBeGreaterThan(0);
   }, 180000);
+
+  it("ThreePhaseInverter: two probes with different ratios each keep their own", () => {
+    const file = samples.find((f) => /Thermal Analysis/.test(f) && basename(f) === "ThreePhaseInverter.ms14")!;
+    const netlist = buildNetlist(importMs14(readSample(file)).schematic).text;
+    const gainOf = (ref: string) => {
+      const model = new RegExp(`^${ref}(?:\\s+\\S+){3}\\s+(\\S+)`, "im").exec(netlist)![1];
+      return Number(new RegExp(`\\.subckt\\s+${model}\\s[^]*?h1 0 3 v1 (\\S+)`, "i").exec(netlist)![1]);
+    };
+    // Read off the deck Multisim 14.2 lists for this file.
+    expect(gainOf("XCP1")).toBe(1);
+    expect(gainOf("XCP2")).toBe(1000);
+  });
 
   it("no probe in the corpus is left unconnected without saying so", () => {
     const report: string[] = [];
